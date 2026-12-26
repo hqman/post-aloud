@@ -1,0 +1,16 @@
+/* Custom highlights leave X's text nodes and link targets intact. */
+::highlight(post-aloud-sentence) { background-color: rgb(29 155 240 / 14%); }
+::highlight(post-aloud-word) { background-color: rgb(29 155 240 / 40%); }
+::highlight(post-aloud-night-sentence) { background-color: rgb(29 155 240 / 22%); }
+::highlight(post-aloud-night-word) { background-color: rgb(29 155 240 / 55%); }
+post-aloud-action {
+  display: inline-flex;
+  align-self: center;
+  opacity: 0;
+  transition: opacity .15s;
+}
+article:hover post-aloud-action, article:focus-within post-aloud-action,
+post-aloud-action:focus-within, post-aloud-action[data-active] { opacity: 1; }
+@media (hover: none) {
+  post-aloud-action { opacity: 1; }
+}

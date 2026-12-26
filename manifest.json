@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Post Aloud – Listen to Posts on X",
+  "short_name": "Post Aloud",
+  "description": "Read your X timeline, Lists and threads aloud, one post at a time. Five English voices run offline.",
+  "version": "1.0.2",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "Post Aloud · Show or hide the player"
+  },
+  "permissions": ["storage", "offscreen"],
+  "background": {
+    "service_worker": "src/speech/background.js"
+  },
+  "content_scripts": [{
+    "matches": ["https://x.com/*", "https://twitter.com/*", "https://mobile.twitter.com/*", "https://www.twitter.com/*", "https://www.x.com/*"],
+    "js": ["src/article.js", "src/highlights.js", "src/panel.js", "src/position.js", "src/player.js"],
+    "css": ["src/reading.css"]
+  }],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src 'self'"
+  },
+  "cross_origin_embedder_policy": {"value": "require-corp"},
+  "cross_origin_opener_policy": {"value": "same-origin"}
+}

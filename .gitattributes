@@ -1,0 +1,6 @@
+ai/** linguist-vendored
+*.bin binary
+*.data binary
+*.onnx binary
+*.png binary
+*.wasm binary

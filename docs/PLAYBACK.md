@@ -1,0 +1,15 @@
+# Playback guide
+
+Drag the short bar at the top of the player or the **Post Aloud** button to move it. Use the down arrow in the upper-right corner to collapse the player while listening. Hover over **Post Aloud** to see the up arrow, then click to bring back the controls. Use the square **Stop playback** button to end playback. The player remembers its position in this browser profile.
+
+On [Home](https://x.com/home) or a List, hover over a post and click its play button, or click **Post Aloud** to start at the first visible post. Post Aloud reads one post at a time in timeline order. Use the previous and next controls to skip whole posts.
+
+When playback reaches a long post, the player opens its inline **Show more** control and reads the expanded text. If the control leads to a separate page or the expansion times out, playback uses the available text.
+
+Playback stops at the end of the loaded queue. Scroll down to add posts as X loads them. If playback has already stopped, click play to continue with the new posts. Scrolling manually suspends automatic following. Click **Return to post** to follow again, or turn off **Follow playback** in settings to browse independently.
+
+Open a post to hear the original followed by loaded replies in page order. Choose **Post only** or **Author only** in the queue to narrow playback. Expand hidden replies on X to make them available. Standalone X Articles play the article text.
+
+While listening, click a word to jump there. In a long X Article, the previous and next buttons move between paragraphs. Use **Next heading** to jump to the next section.
+
+Use the player to change speed and settings to choose a voice or appearance. The player and highlights follow the X theme by default. Choose **Light** or **Dark** to override it.

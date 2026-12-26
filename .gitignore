@@ -1,0 +1,11 @@
+# Local development
+.DS_Store
+.env
+.env.*
+node_modules/
+coverage/
+/dist/
+
+# The packaged English dictionary and WASM module are required at runtime.
+!ai/espeak/dist/
+!ai/espeak/dist/**
