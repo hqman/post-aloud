@@ -14,8 +14,7 @@ function createPanel(act) {
     collapse: icon('<path d="m6 9 6 6 6-6"/>'),
     expand: icon('<path d="m6 15 6-6 6 6"/>'),
     stop: icon('<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/>'),
-    return: icon('<path d="M5 12h14m-6-6 6 6-6 6"/>'),
-    heading: icon('<path d="M5 5v14m9-14v14M5 12h9m4 3 2 3 2-3"/>')
+    return: icon('<path d="M5 12h14m-6-6 6 6-6 6"/>')
   };
   const button = (id, title, contents = glyph[id]) =>
     `<button type="button" id="${id}" title="${title}" aria-label="${title}">${contents}</button>`;
@@ -75,6 +74,13 @@ function createPanel(act) {
       #seek { display:block; appearance:none; width:calc(100% - 38px); margin:0 auto 4px; height:14px;
         background:linear-gradient(to right,#1d9bf0 var(--at),var(--line) var(--at)) center / 100% 3px no-repeat }
       #seek::-webkit-slider-thumb { appearance:none; width:9px; height:9px; border-radius:50%; background:#1d9bf0 }
+      #article-nav { display:flex; align-items:center; justify-content:space-between; gap:4px; padding:0 14px 6px;
+        font-size:12px; font-weight:600; font-variant-numeric:tabular-nums; flex-wrap:wrap }
+      #sections { display:flex; align-items:center; background:var(--tint); color:var(--blue); border-radius:18px }
+      #sections button { height:32px }
+      #sections button:hover:enabled { background:rgb(29 155 240 / 16%) }
+      #sections svg { width:17px }
+      #paragraph { padding-inline:4px }
       #context { display:flex; align-items:center; padding:0 12px 4px; gap:4px; flex-wrap:wrap }
       #context button { height:27px; font-size:12px; color:var(--blue); padding:0 7px }
       #context svg { width:15px }
@@ -134,7 +140,14 @@ function createPanel(act) {
         <div id="context" hidden>
           <span role="status" id="status"></span>
           ${button("return","Return to current post",glyph.return + "Return to post")}
-          ${button("heading","Next heading",glyph.heading + "Next heading")}
+        </div>
+        <div id="article-nav" hidden>
+          <span id="paragraph"></span>
+          <div id="sections" role="group" aria-label="Article headings">
+            ${button("prevHeading","Previous heading",glyph.expand)}
+            <span id="section-count"></span>
+            ${button("nextHeading","Next heading",glyph.collapse)}
+          </div>
         </div>
         <div id="controls">
           ${button("prev","Previous post")}
@@ -286,9 +299,16 @@ function createPanel(act) {
     if (get("count").textContent !== count) get("count").textContent = count;
     const status = message || ({loading:"Preparing audio…",ended:"Queue finished",error:"Could not play this post"}[phase] || "");
     if (get("status").textContent !== status) get("status").textContent = status;
-    get("heading").hidden = !state.heading;
-    get("return").hidden = state.follow || !items.length;
-    get("context").hidden = !get("status").textContent && get("heading").hidden && get("return").hidden;
+    get("article-nav").hidden = state.paragraphs < 2 && !state.headings;
+    const paragraph = state.paragraphs ? "Paragraph " + (state.paragraph + 1) + "/" + state.paragraphs : "";
+    if (get("paragraph").textContent !== paragraph) get("paragraph").textContent = paragraph;
+    get("sections").hidden = !state.headings;
+    const heading = state.heading < 0 ? "Intro" : "Heading " + (state.heading + 1) + "/" + state.headings;
+    if (get("section-count").textContent !== heading) get("section-count").textContent = heading;
+    get("prevHeading").disabled = state.heading <= 0;
+    get("nextHeading").disabled = state.heading + 1 >= state.headings;
+    get("return").hidden = (state.follow && !state.browsing) || !items.length;
+    get("context").hidden = !get("status").textContent && get("return").hidden;
     const seek = get("seek");
     if (!seek.matches(":active")) {
       seek.value = Math.round(progress * 1000);
@@ -321,7 +341,7 @@ function createPanel(act) {
     act("stop");
     get("listen").focus({preventScroll: true});
   };
-  for (const id of ["toggle","prev","next","return","heading"]) {
+  for (const id of ["toggle","prev","next","return","prevHeading","nextHeading"]) {
     get(id).onclick = () => { show(); act(id); };
   }
   for (const id of ["settings","queue"]) get(id).onclick = () => show(open === id ? null : id);

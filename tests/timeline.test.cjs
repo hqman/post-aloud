@@ -8,7 +8,7 @@ const source = readFileSync(require.resolve("../src/position.js"), "utf8");
 const createTimeline = runInNewContext(source + "\ncreateTimeline", {scrollY: 0});
 
 function post(id, author) {
-  return {id, author, text: id, el: {getBoundingClientRect: () => ({top: 0})}};
+  return {id, author, headings: [], text: id, el: {getBoundingClientRect: () => ({top: 0})}};
 }
 
 function ids(queue) {
@@ -62,4 +62,67 @@ test("expanding a queued post replaces its preview in place", () => {
   assert.equal(queue.items[1].text, expanded.text);
   assert.deepEqual(Array.from(queue.items[1].paragraphs), [0, 10]);
   assert.equal(queue.items[1].top, preview.top);
+});
+
+async function loadPlayer(posts) {
+  const jobs = [], draws = [], events = {};
+  let act, receive, state;
+  const player = readFileSync(require.resolve("../src/player.js"), "utf8");
+  const noop = () => {};
+  const addEventListener = (type, handler) => events[type] = handler;
+  runInNewContext(player, {
+    createTimeline, crypto, clearTimeout, setTimeout, innerHeight: 800,
+    XPosts: {statusId: () => "1", scan: () => posts},
+    location: {pathname: "/sam/status/1"},
+    document: {querySelector: noop, querySelectorAll: () => [], addEventListener},
+    window: {addEventListener},
+    MutationObserver: class { observe() {} },
+    getComputedStyle: () => ({backgroundColor: "rgb(255, 255, 255)"}),
+    createPanel: handler => { act = handler; return {update: view => state = view, destroy: noop}; },
+    createReadingMarks: () => ({theme: noop, clear: noop, draw: (post, offset, follow, force) => draws.push([post.id, follow, force])}),
+    addListenAction: noop,
+    chrome: {
+      storage: {local: {get: async () => ({}), set: noop}},
+      runtime: {onMessage: {addListener: handler => receive = handler}, sendMessage: job => jobs.push(job)}
+    }
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  const report = (type, offset) => receive({type, offset, token: jobs.findLast(job => job.type === "play").token});
+  const scroll = () => events.wheel({target: {closest: noop}});
+  return {act, jobs, draws, scroll, report, view: () => state};
+}
+
+test("article navigation follows paragraph and heading jumps in both directions", async () => {
+  const article = {...post("1"), longform: true, text: "One\nBody\nTwo\nEnd", headings: [0, 9]};
+  const {act, jobs, draws, scroll, view} = await loadPlayer([article]);
+  act("toggle");
+  scroll();
+  act("nextHeading");
+  assert.equal(jobs.at(-1).offset, 9);
+  assert.equal(view().paragraph, 2);
+  assert.equal(view().browsing, false);
+  assert.deepEqual(draws.at(-1), ["1", true, true]);
+  act("nextHeading");
+  assert.equal(jobs.at(-1).offset, 9);
+  act("prevHeading");
+  assert.equal(jobs.at(-1).offset, 0);
+  act("next");
+  assert.equal(jobs.at(-1).offset, 4);
+  act("prev");
+  assert.equal(jobs.at(-1).offset, 0);
+});
+
+test("article following resumes at the next paragraph unless disabled", async () => {
+  const article = {...post("1"), longform: true, text: "First\nSecond\nThird"};
+  const {act, draws, scroll, report, view} = await loadPlayer([article]);
+  act("toggle");
+  scroll();
+  report("progress", 2);
+  assert.equal(view().browsing, true);
+  report("progress", 6);
+  assert.equal(view().browsing, false);
+  assert.deepEqual(draws.at(-1), ["1", true, false]);
+  act("follow", false);
+  act("next");
+  assert.deepEqual(draws.at(-1), ["1", false, false]);
 });

@@ -1,7 +1,7 @@
 (() => {
   const settings = {voice: "af_heart", speed: 1, appearance: "auto", follow: true};
   const marks = createReadingMarks(() => timeline.followingScroll());
-  let panel, timeline, route, token, spokenText, expansion, items, buttons = [];
+  let panel, timeline, route, token, spokenPost, expansion, items, buttons = [];
   let phase = "idle", index = 0, offset = 0, message = "";
   let theme, dim, browsing = false, hidden = false;
 
@@ -17,15 +17,20 @@
     }
   }
 
+  function paragraphAt(at) {
+    return items[index]?.paragraphs.findLastIndex(start => start <= at) ?? -1;
+  }
+
   function render() {
     if (!panel) return;
     const post = items[index];
     const progress = phase === "ended" ? 1 : offset / (post?.text.length || 1);
     panel.update({
       ...settings, theme, dim, phase, items, index, progress, message,
-      mode: timeline.mode, detail: !!XPosts.statusId(), follow: settings.follow && !browsing,
-      heading: !!post?.headings.some(at => at > offset),
-      paragraph: post?.paragraphs.findLastIndex(at => at <= offset) ?? -1,
+      mode: timeline.mode, detail: !!XPosts.statusId(), browsing,
+      heading: post?.headings.findLastIndex(at => at <= offset) ?? -1,
+      headings: post?.headings.length ?? 0,
+      paragraph: paragraphAt(offset),
       paragraphs: post?.paragraphs.length ?? 0
     });
     for (const button of buttons) {
@@ -78,10 +83,11 @@
     phase = "idle";
     message = "";
     index = offset = 0;
+    spokenPost = null;
     browsing = false;
   }
 
-  function startSpeech() {
+  function startSpeech(jump = expansion?.jump) {
     clearExpansion();
     message = "";
     if (phase === "paused") return render();
@@ -95,30 +101,35 @@
       return render();
     }
     offset = Math.max(0, Math.min(offset, text.length - 1));
-    spokenText = text;
+    const changedPost = spokenPost?.id !== items[index].id;
+    if (changedPost || jump) browsing = false;
+    spokenPost = items[index];
     token = crypto.randomUUID();
     marks.clear();
-    draw();
+    draw((changedPost || jump) && settings.follow);
     render();
     send("play", {text, voice: settings.voice, speed: settings.speed, offset});
   }
 
-  function play(i, at = 0) {
+  function play(i, at = 0, jump = false) {
     const post = items[i];
     if (!post) return;
     index = i;
     offset = Math.max(0, at);
     phase = "loading";
-    if (expansion?.id === post.id) return render();
+    if (expansion?.id === post.id) {
+      expansion.jump ||= jump;
+      return render();
+    }
     clearExpansion();
     const mounted = timeline.get(post.id);
-    if (!mounted?.expandButton) return startSpeech();
+    if (!mounted?.expandButton) return startSpeech(jump);
 
     if (token) send("stop");
     token = null;
     message = "Expanding post…";
     marks.clear();
-    const pending = {id: post.id, text: mounted.text};
+    const pending = {id: post.id, text: mounted.text, jump};
     expansion = pending;
     pending.timer = setTimeout(() => {
       refresh();
@@ -178,19 +189,25 @@
       case "prev": case "next": {
         const delta = action === "prev" ? -1 : 1;
         const breaks = items[index]?.paragraphs ?? [];
-        const target = breaks.findLastIndex(at => at <= offset) + delta;
-        if (breaks[target] != null) return play(index, breaks[target]);
+        const target = paragraphAt(offset) + delta;
+        if (breaks[target] != null) return play(index, breaks[target], true);
         return play(index + delta);
       }
       case "select":
         browsing = false;
         return play(value);
-      case "heading": return play(index, items[index].headings.find(at => at > offset));
+      case "prevHeading": case "nextHeading": {
+        const headings = items[index].headings;
+        const current = headings.findLastIndex(at => at <= offset);
+        const target = headings[current + (action === "prevHeading" ? -1 : 1)];
+        if (target != null) return play(index, target, true);
+        return;
+      }
       case "seek": {
         const text = items[index]?.text;
         if (!text) return;
         const at = Math.floor(value * (text.length - 1));
-        return play(index, text.slice(0, at).search(/\S*$/));
+        return play(index, text.slice(0, at).search(/\S*$/), true);
       }
       case "mode": {
         const id = items[index]?.id;
@@ -237,6 +254,7 @@
     if (event.type === "progress") {
       if (phase === "paused") return;
       phase = "playing";
+      if (browsing && paragraphAt(event.offset) !== paragraphAt(offset)) browsing = false;
       offset = event.offset;
       draw();
     } else if (event.type === "ended") {
@@ -246,9 +264,9 @@
       if (phase === "idle") return;
       // The full text can arrive after speech has already started on a preview.
       const text = items[index].text;
-      if (text.length > spokenText.length) {
+      if (text.length > spokenPost.text.length) {
         let at = 0;
-        while (at < spokenText.length && text[at] === spokenText[at]) at++;
+        while (at < spokenPost.text.length && text[at] === spokenPost.text[at]) at++;
         // A preview can end in the middle of a word.
         if (/\w/.test(text[at])) at = text.slice(0, at).search(/\S*$/);
         offset = at;
@@ -341,7 +359,7 @@
     if (at < 0 || !post.range(at, at + 1)?.getClientRects().length) return;
     event.preventDefault();
     event.stopPropagation();
-    play(i, post.text.slice(0, at).search(/\S*$/));
+    play(i, post.text.slice(0, at).search(/\S*$/), true);
   }, true);
 
   let timer;
