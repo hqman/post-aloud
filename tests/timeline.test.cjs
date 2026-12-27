@@ -110,6 +110,24 @@ test("the title plays before paragraph one and stays reachable from it", async (
   assert.equal(jobs.at(-1).offset, 6);
   act("nextHeading");
   assert.equal(jobs.at(-1).offset, 12);
+  assert.equal(view().prevHeading, 0);
+  act("prevHeading");
+  assert.equal(jobs.at(-1).offset, 0);
+  assert.equal(view().onTitle, true);
+  assert.equal(view().prevHeading, undefined);
+});
+
+test("the up arrow returns to an unheaded introduction from the first section", async () => {
+  const article = {...post("1"), longform: true, text: "Intro\nMore\nOne\nBody", headings: [11]};
+  const {act, jobs, report, view} = await loadPlayer([article]);
+  act("toggle");
+  report("progress", 6);
+  assert.equal(view().prevHeading, 0);
+  act("nextHeading");
+  assert.equal(jobs.at(-1).offset, 11);
+  act("prevHeading");
+  assert.equal(jobs.at(-1).offset, 0);
+  assert.equal(view().paragraph, 0);
 });
 
 test("article navigation follows paragraph and heading jumps in both directions", async () => {

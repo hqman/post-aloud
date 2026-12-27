@@ -21,6 +21,14 @@
     return items[index]?.paragraphs.findLastIndex(start => start <= at) ?? -1;
   }
 
+  function headingNavigation() {
+    const headings = items[index]?.headings ?? [];
+    const heading = headings.findLastIndex(at => at <= offset);
+    // The title and opening paragraphs precede the first numbered section.
+    const prevHeading = heading <= 0 && offset > 0 ? 0 : headings[heading - 1];
+    return {heading, headings: headings.length, prevHeading, nextHeading: headings[heading + 1]};
+  }
+
   function render() {
     if (!panel) return;
     const post = items[index];
@@ -28,8 +36,7 @@
     panel.update({
       ...settings, theme, dim, phase, items, index, progress, message,
       mode: timeline.mode, detail: !!XPosts.statusId(), browsing,
-      heading: post?.headings.findLastIndex(at => at <= offset) ?? -1,
-      headings: post?.headings.length ?? 0,
+      ...headingNavigation(),
       onTitle: offset < post?.titleEnd,
       hasTitle: !!post?.titleEnd,
       paragraph: paragraphAt(offset),
@@ -200,9 +207,7 @@
         browsing = false;
         return play(value);
       case "prevHeading": case "nextHeading": {
-        const headings = items[index].headings;
-        const current = headings.findLastIndex(at => at <= offset);
-        const target = headings[current + (action === "prevHeading" ? -1 : 1)];
+        const target = headingNavigation()[action];
         if (target != null) return play(index, target, true);
         return;
       }

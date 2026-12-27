@@ -307,8 +307,14 @@ function createPanel(act) {
     get("sections").hidden = !state.headings;
     const heading = state.heading < 0 ? "Intro" : "Heading " + (state.heading + 1) + "/" + state.headings;
     if (get("section-count").textContent !== heading) get("section-count").textContent = heading;
-    get("prevHeading").disabled = state.heading <= 0;
-    get("nextHeading").disabled = state.heading + 1 >= state.headings;
+    const up = get("prevHeading");
+    up.disabled = state.prevHeading == null;
+    const upLabel = state.heading <= 0 ? "Go to article start" : "Previous heading";
+    if (up.title !== upLabel) {
+      up.title = upLabel;
+      up.setAttribute("aria-label", upLabel);
+    }
+    get("nextHeading").disabled = state.nextHeading == null;
     get("return").hidden = (state.follow && !state.browsing) || !items.length;
     get("context").hidden = !get("status").textContent && get("return").hidden;
     const seek = get("seek");
