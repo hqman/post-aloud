@@ -10,6 +10,6 @@ Playback stops at the end of the loaded queue. Scroll down to add posts as X loa
 
 Open a post to hear the original followed by loaded replies in page order. Choose **Post only** or **Author only** in the queue to narrow playback. Expand hidden replies on X to make them available. Standalone X Articles play the article text.
 
-While listening, click a word to jump there. In a long X Article, the previous and next buttons move between paragraphs. The player shows the current paragraph and heading. Use the up and down arrows beside the heading count to jump to the previous or next section.
+While listening, click a word to jump there. In a long X Article, playback starts with the title. The first body paragraph is paragraph 1. Use the previous button there to replay the title, or use the next button to advance a paragraph. The player shows the current paragraph and heading. Use the up and down arrows beside the heading count to jump to the previous or next section.
 
 Use the player to change speed and settings to choose a voice or appearance. The player and highlights follow the X theme by default. Choose **Light** or **Dark** to override it.

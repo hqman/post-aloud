@@ -92,6 +92,26 @@ async function loadPlayer(posts) {
   return {act, jobs, draws, scroll, report, view: () => state};
 }
 
+test("the title plays before paragraph one and stays reachable from it", async () => {
+  const article = {...post("1"), longform: true, text: "Title\nIntro\nSection\nBody", titleEnd: 5, headings: [0, 12]};
+  const {act, jobs, report, view} = await loadPlayer([article]);
+  act("toggle");
+  assert.equal(jobs.at(-1).offset, 0);
+  assert.equal(jobs.at(-1).text, article.text);
+  assert.equal(view().onTitle, true);
+  assert.equal(view().paragraphs, 3);
+  assert.equal(view().headings, 1);
+  report("progress", 6);
+  assert.equal(view().onTitle, false);
+  assert.equal(view().paragraph, 0);
+  act("prev");
+  assert.equal(jobs.at(-1).offset, 0);
+  act("next");
+  assert.equal(jobs.at(-1).offset, 6);
+  act("nextHeading");
+  assert.equal(jobs.at(-1).offset, 12);
+});
+
 test("article navigation follows paragraph and heading jumps in both directions", async () => {
   const article = {...post("1"), longform: true, text: "One\nBody\nTwo\nEnd", headings: [0, 9]};
   const {act, jobs, draws, scroll, view} = await loadPlayer([article]);

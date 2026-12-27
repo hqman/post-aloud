@@ -30,6 +30,8 @@
       mode: timeline.mode, detail: !!XPosts.statusId(), browsing,
       heading: post?.headings.findLastIndex(at => at <= offset) ?? -1,
       headings: post?.headings.length ?? 0,
+      onTitle: offset < post?.titleEnd,
+      hasTitle: !!post?.titleEnd,
       paragraph: paragraphAt(offset),
       paragraphs: post?.paragraphs.length ?? 0
     });
@@ -191,6 +193,7 @@
         const breaks = items[index]?.paragraphs ?? [];
         const target = paragraphAt(offset) + delta;
         if (breaks[target] != null) return play(index, breaks[target], true);
+        if (target === -1 && items[index]?.titleEnd) return play(index, 0, true);
         return play(index + delta);
       }
       case "select":

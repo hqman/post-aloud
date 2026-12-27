@@ -287,11 +287,12 @@ function createPanel(act) {
       toggle.innerHTML = playing ? glyph.pause : glyph.play;
     }
     toggle.classList.toggle("busy", phase === "loading");
-    const previous = state.paragraph > 0;
+    const toTitle = state.hasTitle && state.paragraph === 0;
+    const previous = state.paragraph > 0 || toTitle;
     const nextParagraph = state.paragraph + 1 < state.paragraphs;
     for (const [id, label, paragraph] of [["prev", "Previous", previous], ["next", "Next", nextParagraph]]) {
       const control = get(id);
-      control.title = label + (paragraph ? " paragraph" : " post");
+      control.title = id === "prev" && toTitle ? "Return to article title" : label + (paragraph ? " paragraph" : " post");
       control.setAttribute("aria-label", control.title);
       control.disabled = !paragraph && (id === "prev" ? index <= 0 : index >= items.length - 1);
     }
@@ -299,8 +300,9 @@ function createPanel(act) {
     if (get("count").textContent !== count) get("count").textContent = count;
     const status = message || ({loading:"Preparing audio…",ended:"Queue finished",error:"Could not play this post"}[phase] || "");
     if (get("status").textContent !== status) get("status").textContent = status;
-    get("article-nav").hidden = state.paragraphs < 2 && !state.headings;
-    const paragraph = state.paragraphs ? "Paragraph " + (state.paragraph + 1) + "/" + state.paragraphs : "";
+    get("article-nav").hidden = !state.hasTitle && state.paragraphs < 2 && !state.headings;
+    let paragraph = state.onTitle ? "Title" : "";
+    if (state.paragraph >= 0) paragraph = "Paragraph " + (state.paragraph + 1) + "/" + state.paragraphs;
     if (get("paragraph").textContent !== paragraph) get("paragraph").textContent = paragraph;
     get("sections").hidden = !state.headings;
     const heading = state.heading < 0 ? "Intro" : "Heading " + (state.heading + 1) + "/" + state.headings;

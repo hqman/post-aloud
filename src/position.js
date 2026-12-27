@@ -14,9 +14,13 @@ function createTimeline(detailId) {
     );
   }
 
-  function remember({id, text, author, headings, longform}) {
-    const paragraphs = longform ? [...text.matchAll(/^[^\S\n]*\S/gm)].map(match => match.index) : [];
-    order.set(id, {id, text, author, headings, paragraphs, top: order.get(id)?.top});
+  function remember({id, text, author, headings, longform, titleEnd = 0}) {
+    if (!longform) titleEnd = 0;
+    const paragraphs = longform
+      ? [...text.matchAll(/^[^\S\n]*\S/gm)].map(match => match.index).filter(at => at >= titleEnd)
+      : [];
+    if (titleEnd) headings = headings.filter(at => at >= titleEnd);
+    order.set(id, {id, titleEnd, text, author, headings, paragraphs, top: order.get(id)?.top});
   }
 
   function refresh(posts, reset = false) {

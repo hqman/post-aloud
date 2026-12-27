@@ -33,7 +33,7 @@ const XPosts = (() => {
     // Preserve UTF-16 positions across inline markup without editing React's text nodes.
     const spans = [], headings = [];
     let text = '';
-    let newline = false;
+    let newline = false, titleEnd = 0;
     function collect(node) {
       if (node.nodeType === Node.TEXT_NODE) {
         const value = node.data;
@@ -46,6 +46,7 @@ const XPosts = (() => {
       }
       if (node.nodeType !== Node.ELEMENT_NODE || node.matches(excluded + ',' + tweet)) return;
       if (node.style.display === 'none' || node.style.visibility === 'hidden') return;
+      const title = !text && node.matches(headline + ",h1");
       const block = node.matches('div,br,p,li,blockquote,[data-block],' + heading);
       if (block) newline = true;
       if (node.matches(heading)) {
@@ -53,6 +54,7 @@ const XPosts = (() => {
         if (headings.at(-1) !== start) headings.push(start);
       }
       for (const child of node.childNodes) collect(child);
+      if (title) titleEnd = text.length;
       if (block) newline = true;
     }
 
@@ -92,7 +94,7 @@ const XPosts = (() => {
       if (!span || !el.contains(node) || node.data !== span.value || index < 0 || index > node.length) return -1;
       return span.start + index;
     }
-    return {id, author, text, el, range, offset, longform, headings, expandButton};
+    return {id, author, text, el, range, offset, longform, titleEnd, headings, expandButton};
   }
 
   function scan() {
