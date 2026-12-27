@@ -14,6 +14,12 @@
   "action": {
     "default_title": "Post Aloud · Show or hide the player"
   },
+  "commands": {
+    "reload-source": {
+      "suggested_key": {"default": "Ctrl+Shift+Y", "mac": "Command+Shift+Y"},
+      "description": "Reload unpacked Post Aloud and refresh this X tab"
+    }
+  },
   "permissions": ["storage", "offscreen"],
   "background": {
     "service_worker": "src/speech/background.js"
