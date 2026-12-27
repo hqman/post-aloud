@@ -42,9 +42,18 @@ function createReadingMarks(beforeScroll) {
     word.add(current);
     if (!follow) return;
     const rect = current.getBoundingClientRect();
-    if (!rect.height || (!force && rect.top > 88 && rect.bottom < innerHeight - 116)) return;
+    if (!rect.height) return;
+    // Leave room for the next lines and the floating controls.
+    const player = document.querySelector("post-aloud-player")?.getBoundingClientRect();
+    const aligned = player && rect.right > player.left && rect.left < player.right;
+    const overlaps = aligned && rect.bottom > player.top - 16 && rect.top < player.bottom + 16;
+    if (!force && !overlaps && rect.top > 88 && rect.bottom < innerHeight * 0.72) return;
+    let anchor = innerHeight * 0.38;
+    if (aligned && anchor + rect.height > player.top - 16 && anchor < player.bottom + 16) {
+      anchor = player.top > 120 + rect.height ? player.top - rect.height - 24 : player.bottom + 24;
+    }
     beforeScroll();
-    window.scrollBy({top: rect.top - innerHeight * 0.38, behavior: "instant"});
+    window.scrollBy({top: rect.top - anchor, behavior: "instant"});
   }
 
   return {draw, clear, theme};
