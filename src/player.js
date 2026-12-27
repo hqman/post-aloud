@@ -252,7 +252,29 @@
     render();
   }
 
-  chrome.runtime.onMessage.addListener(event => {
+  function reloadNotice(done) {
+    const notice = document.createElement("post-aloud-notice");
+    notice.setAttribute("role", "status");
+    notice.style.cssText = `position:fixed; top:20px; left:50%; transform:translateX(-50%);
+      z-index:2147483647; pointer-events:none; white-space:nowrap; border-radius:24px;
+      background:#16212c; color:#f7f9f9; border:1px solid #297cb1; box-shadow:0 6px 24px #0003;
+      padding:10px 16px; font:600 13px/18px system-ui; font-variant-numeric:tabular-nums`;
+    const status = document.createElement("span");
+    status.style.color = "#69c6ff";
+    status.textContent = done ? "✓  Reloaded" : "Reloading…";
+    notice.append("Post Aloud  ·  ", status);
+    if (done) notice.append("  ·  " + new Date().toTimeString().slice(0, 8));
+    document.body.append(notice);
+    setTimeout(() => notice.remove(), 3000);
+  }
+
+  chrome.runtime.onMessage.addListener((event, sender, reply) => {
+    if (event.type === "reloading") {
+      reloadNotice(false);
+      // Give Chrome time to paint the notice before the extension unloads.
+      setTimeout(() => reply(true), 200);
+      return true;
+    }
     if (event.type === "togglePanel") {
       hidden = !hidden;
       refresh();
@@ -374,7 +396,7 @@
   function schedule() {
     timer ??= setTimeout(() => { timer = null; refresh(); }, 150);
   }
-  chrome.storage.local.get(settings).then(saved => {
+  chrome.storage.local.get(settings).then(async saved => {
     Object.assign(settings, saved);
     refresh();
     const changes = new MutationObserver(records => {
@@ -389,5 +411,9 @@
     window.navigation?.addEventListener("currententrychange", schedule);
     window.addEventListener("pageshow", schedule);
     window.addEventListener("pagehide", stop);
+    if (chrome.runtime.getManifest?.().commands?.["reload-source"]) {
+      const reloaded = await chrome.runtime.sendMessage({type: "sourceReady"}).catch(() => false);
+      if (reloaded === true) reloadNotice(true);
+    }
   });
 })();

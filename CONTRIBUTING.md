@@ -4,7 +4,11 @@ For a bug report, include the Chrome version, the type of X page, how you starte
 
 ## Run a local copy
 
-Select the repository root in **Load unpacked** at `chrome://extensions`. After editing code, reload the extension there and refresh the X tab. Chrome loads the source directly.
+Select the repository root in **Load unpacked** at `chrome://extensions`. After adding the shortcut for the first time, reload the extension there and refresh any open X tabs once.
+
+Save your changes and press **Command+Shift+Y** on macOS or **Ctrl+Shift+Y** on Windows and Linux in an X tab. Post Aloud shows **Reloading…**, reloads the unpacked extension, and refreshes that tab. **Reloaded** and the local time appear when the new player starts. Chrome keeps your login and saved preferences. Reloading the extension interrupts playback across tabs.
+
+If the shortcut is missing or already assigned, open `chrome://extensions/shortcuts` and assign **Reload unpacked Post Aloud and refresh this X tab**. Refresh other open X tabs manually to load the new scripts.
 
 | Path | Responsibility |
 | --- | --- |
@@ -30,12 +34,22 @@ For browser changes, check these paths in Chrome.
 
 ## Package a local build
 
-Commit the files you want to distribute. Run these commands from the repository root to package the committed revision.
+Commit the files you want to distribute. Run these commands from the repository root to package the committed revision without the development shortcut.
 
 ```sh
-version=$(git show HEAD:manifest.json | node -p 'JSON.parse(require("node:fs").readFileSync(0, "utf8")).version')
+build=$(mktemp -d)
+version=$(git show HEAD:manifest.json | node -e '
+  const fs = require("node:fs");
+  const manifest = JSON.parse(fs.readFileSync(0, "utf8"));
+  delete manifest.commands;
+  fs.writeFileSync(process.argv[1], JSON.stringify(manifest, null, 2) + "\n");
+  console.log(manifest.version);
+' "$build/manifest.json")
 mkdir -p dist
-git archive --format=zip --prefix=Post-Aloud/ --output="dist/Post-Aloud-$version.zip" 'HEAD^{tree}'
+git archive --format=zip --prefix=Post-Aloud/ --add-file="$build/manifest.json" \
+  --output="dist/Post-Aloud-$version.zip" HEAD -- . ':!manifest.json'
+rm "$build/manifest.json"
+rmdir "$build"
 ```
 
 Unzip the archive and follow the [installation steps](README.md#install). Play a post from the unpacked copy. The archive includes the extension source, license notices, speech model, voices, and offline runtime. Publish the archive alongside its matching source revision and retain the upstream source links in [SOURCES.md](SOURCES.md).
